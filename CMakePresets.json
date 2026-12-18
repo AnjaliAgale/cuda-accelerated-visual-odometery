@@ -1,0 +1,40 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "win-base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_CUDA_ARCHITECTURES": "89"
+      }
+    },
+    { "name": "win-release", "inherits": "win-base", "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" } },
+    { "name": "win-relwithdebinfo", "inherits": "win-base", "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo" } },
+    { "name": "win-debug", "inherits": "win-base", "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" } },
+    {
+      "name": "win-cpu-only",
+      "inherits": "win-base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "VO_WITH_CUDA": "OFF" }
+    },
+    {
+      "name": "vcpkg-release",
+      "inherits": "win-base",
+      "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "win-release", "configurePreset": "win-release" },
+    { "name": "win-relwithdebinfo", "configurePreset": "win-relwithdebinfo" },
+    { "name": "win-debug", "configurePreset": "win-debug" },
+    { "name": "win-cpu-only", "configurePreset": "win-cpu-only" },
+    { "name": "vcpkg-release", "configurePreset": "vcpkg-release" }
+  ],
+  "testPresets": [
+    { "name": "win-release", "configurePreset": "win-release", "output": { "outputOnFailure": true } },
+    { "name": "win-debug", "configurePreset": "win-debug", "output": { "outputOnFailure": true } },
+    { "name": "win-cpu-only", "configurePreset": "win-cpu-only", "output": { "outputOnFailure": true } }
+  ]
+}

@@ -1,0 +1,35 @@
+%YAML:1.0
+# Parameters frozen for benchmark runs (scripts/bench.ps1, docs/BENCHMARK_PROTOCOL.md).
+# Do not tune these between CPU and GPU runs: both must use identical parameters.
+# Default parameters (KITTI, 1241x376). Command-line --backend/--features/... override "backend".
+features:
+   levels: 3            # pyramid levels, factor 2 (1x, 2x, 4x)
+   fastThreshold: 20
+   cellSize: 16         # best FAST corner per 16x16 cell on each level
+   maxFeatures: 2000
+   border: 20
+match:
+   maxHamming: 64
+   ratio: 0.8
+   mutualCheck: 1
+   stereoMaxDy: 2.0     # rectified rows, level-0 px (x 2^octave)
+   minDisparity: 1.0
+   maxDisparity: 160.0
+   temporalRadius: 180.0
+stereo:
+   subpixel: 1
+   sadHalfWin: 5
+   minDepth: 0.5
+   maxDepthBaselines: 150.0
+pose:
+   ransacIters: 256
+   inlierPx: 2.0
+   minInliers: 15
+   refineIters: 10
+   huberPx: 1.5
+   seed: 12345
+backend:
+   features: cpu
+   matcher: cpu
+   ransac: cpu
+   cpuThreads: 1

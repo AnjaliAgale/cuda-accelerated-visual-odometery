@@ -1,0 +1,16 @@
+{
+  "name": "cuda-vo",
+  "version-string": "0.0.1",
+  "description": "CUDA-accelerated stereo visual odometry (CPU baseline + custom CUDA kernels)",
+  "dependencies": [
+    "eigen3",
+    "gtest",
+    "spdlog",
+    "cli11",
+    {
+      "name": "opencv4",
+      "default-features": false,
+      "features": [ "calib3d", "highgui", "png", "jpeg" ]
+    }
+  ]
+}

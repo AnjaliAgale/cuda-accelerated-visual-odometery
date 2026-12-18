@@ -1,0 +1,36 @@
+%YAML:1.0
+# EuRoC MAV MH_01_easy (752x480 after rectification, fx ~435, baseline 0.11 m, 20 Hz).
+#   vo_run --dataset euroc --root %VO_EUROC_ROOT% --config configs/euroc_mh01.yaml --backend cuda --rectify cuda
+# Differences from KITTI: smaller image (fewer features), short baseline (closer max depth),
+# faster rotations of a hand-held/MAV camera (larger temporal search radius relative to image size).
+features:
+   levels: 3
+   fastThreshold: 15
+   cellSize: 12
+   maxFeatures: 1500
+   border: 20
+match:
+   maxHamming: 64
+   ratio: 0.8
+   mutualCheck: 1
+   stereoMaxDy: 2.0
+   minDisparity: 1.0
+   maxDisparity: 120.0
+   temporalRadius: 150.0
+stereo:
+   subpixel: 1
+   sadHalfWin: 5
+   minDepth: 0.3
+   maxDepthBaselines: 120.0
+pose:
+   ransacIters: 256
+   inlierPx: 2.0
+   minInliers: 15
+   refineIters: 10
+   huberPx: 1.5
+   seed: 12345
+backend:
+   features: cpu
+   matcher: cpu
+   ransac: cpu
+   cpuThreads: 1

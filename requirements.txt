@@ -1,0 +1,18 @@
+# Python tooling for cuda-vo (Python 3.12 or 3.13). Install into the project venv:
+#   python -m venv .venv
+#   .venv\Scripts\pip install -r requirements.txt
+# The C++/CUDA code needs no Python. The dashboard uses only the standard library.
+
+# Build tools (pip-installed so no system-wide CMake/Ninja is needed)
+cmake>=3.28
+ninja>=1.11
+
+# Evaluation, plots and synthetic data
+numpy>=1.26
+matplotlib>=3.8
+pillow>=10.0
+pandas>=2.1
+pyyaml>=6.0
+
+# Trajectory evaluation (ATE/RPE, cross-check for scripts/eval_kitti.py)
+evo>=1.28

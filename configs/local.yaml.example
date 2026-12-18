@@ -1,0 +1,5 @@
+%YAML:1.0
+# Copy to configs/local.yaml (git-ignored) for personal experiments; pass with --config.
+# Only the keys you list override the defaults.
+features:
+   fastThreshold: 20

@@ -1,0 +1,22 @@
+{
+  "_comment": "Accuracy gates for ctest -L regression. 'golden_*' are the values measured when the baseline was frozen (null = not frozen yet); the max_* limits are what a change must stay within. Plan section 5.3: |t_err(cuda) - t_err(cpu)| <= 0.1 pp and |r_err diff| <= 0.0005 deg/m (= 0.05 deg/100 m).",
+  "synthetic_seq90": {
+    "dataset": "synthetic",
+    "seq": 90,
+    "frames": 200,
+    "golden_t_err_pct": null,
+    "max_t_err_pct": 3.0,
+    "max_cpu_cuda_t_err_diff_pp": 0.1,
+    "max_cpu_cuda_r_err_diff_deg_per_100m": 0.05
+  },
+  "kitti_seq04": {
+    "dataset": "kitti",
+    "seq": 4,
+    "frames": 0,
+    "golden_t_err_pct": 1.0404,
+    "_golden_note": "frozen 2026-12-14: cpu and cuda identical, r_err 0.8714 deg/100m, ATE 0.99 m",
+    "max_t_err_pct": 3.0,
+    "max_cpu_cuda_t_err_diff_pp": 0.1,
+    "max_cpu_cuda_r_err_diff_deg_per_100m": 0.05
+  }
+}

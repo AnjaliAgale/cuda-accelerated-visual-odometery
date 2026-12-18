@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cuda-vo · CUDA-accelerated stereo visual odometry</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="viz-root">
+<header class="top">
+  <div class="brand">
+    <h1>cuda-vo</h1>
+    <p class="sub">CUDA-accelerated stereo visual odometry · own CPU baseline vs hand-written CUDA kernels</p>
+  </div>
+  <div class="chips" id="telemetry" aria-live="polite">
+    <span class="chip" id="gpuName">GPU: …</span>
+    <span class="chip" title="GPU temperature">🌡 <b id="tTemp">–</b> °C</span>
+    <span class="chip" title="SM clock">SM <b id="tClock">–</b> MHz</span>
+    <span class="chip" title="Board power">⚡ <b id="tPower">–</b> W</span>
+    <span class="chip" title="GPU utilisation">Util <b id="tUtil">–</b> %</span>
+    <span class="chip muted" id="gitSha">git –</span>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" class="tab active" data-tab="overview">Overview</button>
+  <button role="tab" class="tab" data-tab="live">Live run</button>
+  <button role="tab" class="tab" data-tab="camera">Live camera</button>
+  <button role="tab" class="tab" data-tab="runs">Runs &amp; compare</button>
+  <button role="tab" class="tab" data-tab="features">Feature viewer</button>
+</nav>
+
+<main>
+<!-- ============================================================ OVERVIEW -->
+<section class="panel active" id="tab-overview">
+  <div class="note" id="ovNote"></div>
+  <div class="tiles" id="ovTiles"></div>
+  <div class="grid2">
+    <div class="card">
+      <h2>Where the time goes</h2>
+      <p class="hint" id="ovStageHint">Mean ms per frame for each pipeline stage.</p>
+      <div class="legend" id="ovStageLegend"></div>
+      <div id="ovStages" class="chart"></div>
+    </div>
+    <div class="card">
+      <h2>Trajectory (top view)</h2>
+      <p class="hint" id="ovTrajHint">Estimated path vs ground truth.</p>
+      <div class="legend" id="ovTrajLegend"></div>
+      <div id="ovTraj" class="chart square"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Pipeline</h2>
+    <ol class="pipeline">
+      <li><b>Pyramid</b><span>3 levels · fused shared-memory blur + downsample</span></li>
+      <li><b>FAST-9 + NMS</b><span>best corner per 16×16 cell · warp shuffles + atomics</span></li>
+      <li><b>ORB</b><span>orientation + 256-bit rBRIEF · one warp per keypoint</span></li>
+      <li><b>Stereo match</b><span>row-constrained Hamming · <code>__popc</code> · shared tiles</span></li>
+      <li><b>Triangulate</b><span>sub-pixel SAD disparity · Z = f·b/d</span></li>
+      <li><b>Temporal match</b><span>left(t−1) → left(t)</span></li>
+      <li><b>P3P-RANSAC</b><span>hypotheses on CPU · scoring on GPU (block reduction)</span></li>
+      <li><b>Refine</b><span>Huber Gauss-Newton on SE(3)</span></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============================================================ LIVE RUN -->
+<section class="panel" id="tab-live">
+  <div class="card">
+    <h2>Run the pipeline</h2>
+    <form id="runForm" class="filters">
+      <label>Dataset <select id="rDataset"></select></label>
+      <label>Sequence <select id="rSeq"></select></label>
+      <label>Backend
+        <select id="rBackend">
+          <option value="cuda">CUDA (own kernels)</option>
+          <option value="cpu">Own CPU (baseline B)</option>
+          <option value="opencv">OpenCV (baseline A)</option>
+        </select>
+      </label>
+      <label>CPU threads <input id="rThreads" type="number" min="1" max="64" value="1"></label>
+      <label>Frames <input id="rFrames" type="number" min="0" value="300" title="0 = whole sequence"></label>
+      <button type="submit" class="primary" id="rStart">▶ Start</button>
+    </form>
+    <p class="hint" id="rHint"></p>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h2>Live trajectory</h2>
+      <div class="progress"><div id="rBar"></div></div>
+      <p class="hint" id="rStatus">Idle.</p>
+      <div class="legend" id="rLegend"></div>
+      <div id="rTraj" class="chart square"></div>
+    </div>
+    <div class="card">
+      <h2>Per-frame latency</h2>
+      <div class="tiles small" id="rTiles"></div>
+      <div id="rMs" class="chart"></div>
+      <h3>Log</h3>
+      <pre id="rLog" class="log"></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ LIVE CAMERA -->
+<section class="panel" id="tab-camera">
+  <div class="card">
+    <h2>Build a path in real time from a camera (no GPS)</h2>
+    <div class="sources" role="radiogroup" aria-label="Camera">
+      <label class="source">
+        <input type="radio" name="cSource" value="laptop" checked>
+        <span class="icon" aria-hidden="true">💻</span>
+        <span><b>Laptop camera</b><small id="cLaptopName">checking…</small></span>
+      </label>
+      <label class="source">
+        <input type="radio" name="cSource" value="phone">
+        <span class="icon" aria-hidden="true">📱</span>
+        <span><b>Phone camera (Phone Link)</b><small id="cPhoneName">checking…</small></span>
+      </label>
+      <button type="button" class="ghost" id="cRescan" title="Look for cameras again (e.g. after connecting the phone)">⟳ Rescan</button>
+    </div>
+    <p class="hint" id="cPhoneHelp" hidden>No phone camera found. On Windows 11: <b>Settings › Bluetooth &amp; devices › Mobile devices ›
+      Manage devices</b>, turn on <b>“Use as a connected camera”</b> for your phone (Phone Link), keep the phone unlocked, then press Rescan.</p>
+    <form id="camForm" class="filters">
+      <label>Backend
+        <select id="cBackend">
+          <option value="cuda">CUDA (own kernels)</option>
+          <option value="cpu">Own CPU, all threads</option>
+          <option value="cpu1">Own CPU, 1 thread</option>
+        </select>
+      </label>
+      <label>Lens FOV ° <input id="cFov" type="number" min="20" max="170" value="70" title="Horizontal field of view; ~70 for most webcams and phone main cameras"></label>
+      <label class="check"><input id="cWindow" type="checkbox"> Also open the desktop window</label>
+      <button type="submit" class="primary" id="cStart">● Start</button>
+      <button type="button" class="ghost" id="cStop" disabled>■ Stop &amp; save</button>
+    </form>
+    <p class="hint">One camera gives the path's <b>shape</b> but not its <b>scale</b> (units are arbitrary). Move slowly forward or sideways and
+      point the camera at a scene with plenty of detail. On Stop the path is saved to <code>results/live/…</code>
+      (<code>traj_est.txt</code>, <code>path.csv</code>, <code>path.png</code>).</p>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h2>Camera view</h2>
+      <p class="hint" id="cStatus">Idle.</p>
+      <div class="vizimg camview"><img id="cImg" alt="Live camera view with tracked features"></div>
+      <div class="tiles small" id="cTiles"></div>
+    </div>
+    <div class="card">
+      <h2>Path so far (top view)</h2>
+      <div class="legend" id="cLegend"></div>
+      <div id="cTraj" class="chart square"></div>
+      <h3>Processing time per frame</h3>
+      <div id="cMs" class="chart"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ RUNS -->
+<section class="panel" id="tab-runs">
+  <div class="card">
+    <h2>All runs <button class="ghost" id="runsRefresh" title="Reload">⟳</button></h2>
+    <p class="hint">Select up to 3 runs to compare. Colour follows the backend (CUDA blue, CPU 1-thread orange, CPU N-threads aqua, OpenCV yellow).</p>
+    <div class="tablewrap"><table id="runsTable"><thead></thead><tbody></tbody></table></div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h2>Trajectories</h2>
+      <div class="legend" id="cmpTrajLegend"></div>
+      <div id="cmpTraj" class="chart square"></div>
+    </div>
+    <div class="card">
+      <h2>Stage breakdown (mean ms / frame)</h2>
+      <div class="legend" id="cmpStageLegend"></div>
+      <div id="cmpStages" class="chart"></div>
+      <h2>Per-frame latency</h2>
+      <div class="legend" id="cmpMsLegend"></div>
+      <div id="cmpMs" class="chart"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ FEATURES -->
+<section class="panel" id="tab-features">
+  <div class="card">
+    <h2>What the front-end sees</h2>
+    <form id="vizForm" class="filters">
+      <label>Dataset <select id="vDataset"></select></label>
+      <label>Sequence <select id="vSeq"></select></label>
+      <label>Backend
+        <select id="vBackend">
+          <option value="cuda">CUDA</option>
+          <option value="cpu">Own CPU</option>
+          <option value="opencv">OpenCV</option>
+        </select>
+      </label>
+      <label class="grow">Frame <input id="vFrame" type="range" min="1" max="299" value="10"> <b id="vFrameVal">10</b></label>
+      <button type="submit" class="primary">Render</button>
+    </form>
+    <p class="hint" id="vInfo">Keypoints coloured by pyramid octave · stereo matches (left above right) · temporal flow from the previous frame.</p>
+    <div class="vizimg"><img id="vImg" alt="Feature visualisation"></div>
+  </div>
+</section>
+</main>
+<div class="tooltip" id="tooltip" role="tooltip"></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

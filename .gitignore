@@ -1,0 +1,18 @@
+build/
+out/
+vcpkg_installed/
+.vs/
+.vscode/
+.venv/
+__pycache__/
+*.nsys-rep
+*.ncu-rep
+results/*
+!results/README.md
+configs/local.yaml
+
+# local settings (copy of .env.example)
+.env
+.venv/.requirements.stamp
+docs/report/profiles/*.nsys-rep
+docs/report/profiles/*.ncu-rep

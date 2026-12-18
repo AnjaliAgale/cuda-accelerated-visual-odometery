@@ -1,0 +1,17 @@
+{
+  "frames": 300,
+  "path_length_m": 303.04303657897697,
+  "lengths_m": [
+    100.0,
+    200.0,
+    300.0
+  ],
+  "lengths_scaled": false,
+  "segments": 33,
+  "t_err_pct": 0.24253161409116714,
+  "r_err_deg_per_100m": 0.21457269336616294,
+  "ate_rmse_m": 0.1206991412174632,
+  "rpe_trans_rmse_m": 0.005692079489554614,
+  "rpe_rot_rmse_deg": 0.01690118199410518,
+  "final_position_error_m": 1.6151298467001103
+}
